@@ -1,0 +1,12 @@
+.env
+*/.env
+__pycache__/
+*/__pycache__/
+*.pyc
+.godot/
+*/.godot/
+
+*.db
+*.sqlite3
+
+*.zip
