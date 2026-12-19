@@ -111,7 +111,7 @@ export default function App() {
       api.getGrid().then(g => { if (g && g.grid) setPlots(g.grid); }).catch(() => {});
       api.getVirtualNodesState().then(n => { if (n && n.nodes) setVirtualNodes(n.nodes); }).catch(() => {});
       api.getClaims().then(c => { if (c && c.claims) setClaims(c.claims); }).catch(() => {});
-    }, 8000);
+    }, 2000);
     return () => clearInterval(interval);
   }, []);
 

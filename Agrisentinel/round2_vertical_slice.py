@@ -187,13 +187,13 @@ def run_demo_action(action: str, plot_id: str = "plot_1") -> None:
                     raw = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                if "temperature" not in raw:
+                if "soil_moisture" not in raw:
                     continue
                 pkt = build_signed_telemetry(
                     raw.get("node_id", node_id),
                     raw.get("plot_id", plot_id),
-                    raw["soil_moisture"], raw["temperature"],
-                    raw["humidity"], raw["pressure"], raw["rainfall_mm"]
+                    raw["soil_moisture"], raw.get("temperature", 29.4),
+                    raw.get("humidity", 66.0), raw.get("pressure", 1009.5), raw.get("rainfall_mm", 0.0)
                 )
                 try:
                     r = requests.post(f"{API_BASE}/api/telemetry", json=pkt, timeout=2.5)

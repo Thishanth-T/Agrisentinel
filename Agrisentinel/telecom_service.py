@@ -206,9 +206,12 @@ class TelecomVoiceEngine:
             )
 
             if not is_public_url:
-                # Encode TwiML for Twilio's official echo utility (stays well under the 2,000 char URL limit)
-                encoded_twiml = urllib.parse.quote(twiml_preview)
-                voice_url = f"https://twimlets.com/echo?Twiml={encoded_twiml}"
+                short_twiml = (
+                    f"<Response><Say>AgriSentinel alert on {plot_id}. "
+                    f"Soil moisture is {moisture:.1f} percent. "
+                    f"Parametric claim of {payout_amount:.0f} rupees recorded.</Say></Response>"
+                )
+                voice_url = f"https://twimlets.com/echo?Twiml={urllib.parse.quote(short_twiml)}"
 
             call = await asyncio.wait_for(
                 asyncio.to_thread(

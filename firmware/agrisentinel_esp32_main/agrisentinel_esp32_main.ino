@@ -19,9 +19,13 @@
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include <Adafruit_BME280.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_ST7735.h>
+#include <SPI.h>
 #include <uECC.h>
 #include <SHA2Builder.h>
 #include "esp_random.h"
+#include <ESP_I2S.h>
 
 #define PIN_I2C_SDA   21
 #define PIN_I2C_SCL   22
@@ -29,13 +33,15 @@
 #define PIN_RAIN_DO   26
 #define PIN_REED_RAIN 27
 #define PIN_BOOT_BTN  0
-#define PIN_LED       2
+#define TFT_CS        5
+#define TFT_DC        4
+#define TFT_RST       2
 
 static const char* NODE_ID            = "node_1";
 static const char* PLOT_ID            = "plot_1";
-static const char* WIFI_SSID          = "ACT103677867939";
-static const char* WIFI_PASS          = "sailesh@2003";
-static const char* FALLBACK_SERVER_IP = "192.168.0.101";
+static const char* WIFI_SSID          = "vivo Y11 5G";
+static const char* WIFI_PASS          = "11111111";
+static const char* FALLBACK_SERVER_IP = "10.104.5.66";
 static const uint16_t DISCOVERY_PORT  = 8888;
 static const uint16_t BACKEND_PORT    = 8000;
 static const char* QUEUE_FILE         = "/esp32_queue.jsonl";
@@ -55,7 +61,9 @@ static const int SOIL_ADC_WET   = 1350;
 static const float MM_PER_TIP   = 0.2f;
 
 Adafruit_BME280 bme;
+Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
 bool bmeAvailable = false;
+uint8_t animFrame = 0;
 WiFiUDP udp;
 String serverIp = "";
 double baseEpoch = 0.0;
@@ -268,20 +276,86 @@ void flushOfflineQueue() {
   }
 }
 
+I2SClass i2s;
+
+void initI2SSpeaker() {
+  i2s.setPins(33, 25, 32); // BCLK=33, LRC/WS=25, DIN=32
+  i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+}
+
+void playTone(int freqHz, int durationMs) {
+  const int sampleRate = 16000;
+  int totalSamples = (sampleRate * durationMs) / 1000;
+  int16_t buf[128];
+  double phase = 0.0;
+  double step = 2.0 * 3.14159265 * freqHz / sampleRate;
+  int sent = 0;
+  while (sent < totalSamples) {
+    int chunk = min(128, totalSamples - sent);
+    for (int i = 0; i < chunk; i++) {
+      buf[i] = (int16_t)(sin(phase) * 6000.0);
+      phase += step;
+    }
+    i2s.write(reinterpret_cast<const uint8_t*>(buf), chunk * sizeof(int16_t));
+    sent += chunk;
+  }
+}
+
+void playVoiceStream(const char* mode) {
+  if (WiFi.status() != WL_CONNECTED || serverIp.length() == 0) return;
+  HTTPClient http;
+  http.setTimeout(12000);
+  String url = "http://" + serverIp + ":" + String(BACKEND_PORT) + "/api/voice/pcm?plot_id=" + PLOT_ID + "&mode=" + mode;
+  if (http.begin(url)) {
+    int code = http.GET();
+    if (code == 200) {
+      WiFiClient* stream = http.getStreamPtr();
+      uint8_t buf[512];
+      uint32_t lastByteMs = millis();
+      while (http.connected() || stream->available() > 0) {
+        int avail = stream->available();
+        if (avail > 0) {
+          int n = stream->readBytes(buf, min(avail, (int)sizeof(buf)));
+          i2s.write(buf, n);
+          lastByteMs = millis();
+        } else {
+          if (millis() - lastByteMs > 800) break;
+          delay(5);
+        }
+      }
+    }
+    http.end();
+  }
+}
+
+uint32_t lastBreachVoiceMs = 0;
+
 void setup() {
   Serial.begin(115200);
   delay(400);
 
-  pinMode(PIN_LED, OUTPUT);
-  digitalWrite(PIN_LED, LOW);
   pinMode(PIN_RAIN_DO, INPUT_PULLUP);
   pinMode(PIN_REED_RAIN, INPUT_PULLUP);
   pinMode(PIN_BOOT_BTN, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(PIN_REED_RAIN), onRainTipISR, FALLING);
 
+  tft.initR(INITR_BLACKTAB);
+  tft.setRotation(1); // 160x128 landscape
+  tft.fillScreen(ST77XX_BLACK);
+  tft.setTextColor(ST77XX_GREEN);
+  tft.setTextSize(1);
+  tft.setCursor(8, 12);
+  tft.println("AgriSentinel NODE_1");
+  tft.setTextColor(ST77XX_WHITE);
+  tft.setCursor(8, 30);
+  tft.println("Connecting WiFi...");
+
   analogReadResolution(12);
   uECC_set_rng(&esp32_rng);
   LittleFS.begin(true);
+  initI2SSpeaker();
+  playTone(880, 140);
+  playTone(1320, 180);
 
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   bmeAvailable = bme.begin(0x76) || bme.begin(0x77);
@@ -307,6 +381,86 @@ void setup() {
   );
 }
 
+void drawWeatherIcon(int x, int y, bool raining, float hum, uint8_t frame) {
+  tft.fillRect(x - 16, y - 16, 36, 36, ST77XX_BLACK);
+  if (raining) {
+    // Cloud + animated falling raindrops
+    tft.fillCircle(x - 4, y - 2, 7, ST77XX_WHITE);
+    tft.fillCircle(x + 5, y - 4, 8, ST77XX_WHITE);
+    tft.fillRect(x - 5, y - 2, 14, 7, ST77XX_WHITE);
+    int dropOffset = (frame % 3) * 3;
+    tft.drawLine(x - 4, y + 7 + dropOffset, x - 6, y + 11 + dropOffset, ST77XX_CYAN);
+    tft.drawLine(x + 2, y + 9 + dropOffset, x, y + 13 + dropOffset, ST77XX_CYAN);
+    tft.drawLine(x + 8, y + 7 + dropOffset, x + 6, y + 11 + dropOffset, ST77XX_CYAN);
+  } else if (hum >= 80.0f) {
+    // Humid / Cloudy
+    tft.fillCircle(x - 3, y, 7, 0xBDF7);
+    tft.fillCircle(x + 5, y - 2, 8, 0xBDF7);
+    tft.fillRect(x - 4, y, 13, 7, 0xBDF7);
+  } else {
+    // Sunny + animated rays
+    tft.fillCircle(x + 2, y, 7, ST77XX_YELLOW);
+    if (frame % 2 == 0) {
+      tft.drawLine(x + 2, y - 12, x + 2, y - 9, ST77XX_YELLOW);
+      tft.drawLine(x + 2, y + 9, x + 2, y + 12, ST77XX_YELLOW);
+      tft.drawLine(x - 10, y, x - 7, y, ST77XX_YELLOW);
+      tft.drawLine(x + 11, y, x + 14, y, ST77XX_YELLOW);
+    } else {
+      tft.drawLine(x - 6, y - 8, x - 4, y - 6, ST77XX_YELLOW);
+      tft.drawLine(x + 10, y - 8, x + 8, y - 6, ST77XX_YELLOW);
+      tft.drawLine(x - 6, y + 8, x - 4, y + 6, ST77XX_YELLOW);
+      tft.drawLine(x + 10, y + 8, x + 8, y + 6, ST77XX_YELLOW);
+    }
+  }
+}
+
+void updateTftDisplay(float tempC, float humPct, float soilPct, float rainMm, bool rainWet, int httpCode) {
+  animFrame++;
+  // Header bar
+  tft.fillRect(0, 0, 160, 20, 0x0320);
+  tft.setTextColor(ST77XX_WHITE);
+  tft.setTextSize(1);
+  tft.setCursor(4, 6);
+  tft.print("AGRI NODE_1 | PLOT_1");
+
+  // Metrics
+  tft.fillRect(0, 22, 114, 72, ST77XX_BLACK);
+  tft.setCursor(4, 26);
+  tft.setTextColor(ST77XX_ORANGE);
+  tft.printf("Temp: %.1f C", tempC);
+
+  tft.setCursor(4, 42);
+  tft.setTextColor(ST77XX_CYAN);
+  tft.printf("Hum : %.1f %%", humPct);
+
+  tft.setCursor(4, 58);
+  tft.setTextColor(soilPct < 18.0f ? ST77XX_RED : ST77XX_GREEN);
+  tft.printf("Soil: %.1f %%", soilPct);
+
+  tft.setCursor(4, 74);
+  tft.setTextColor(ST77XX_WHITE);
+  tft.printf("Rain: %.1f mm", rainMm);
+
+  // Weather icon on right
+  drawWeatherIcon(136, 52, rainWet || rainMm > 0.0f, humPct, animFrame);
+
+  // Status footer bar
+  bool breach = (soilPct < 18.0f || rainMm >= 70.0f);
+  uint16_t barColor = (httpCode != 200) ? 0xFD20 : (breach ? ST77XX_RED : 0x03E0);
+  tft.fillRect(0, 98, 160, 30, barColor);
+  tft.setTextColor(ST77XX_WHITE);
+  tft.setCursor(6, 103);
+  if (httpCode != 200) {
+    tft.print("STATUS: OFFLINE/SYNC");
+  } else if (breach) {
+    tft.print("STATUS: BREACH ALERT");
+  } else {
+    tft.print("STATUS: NORMAL (OK)");
+  }
+  tft.setCursor(6, 115);
+  tft.print("SECP256k1: SIGNED");
+}
+
 void loop() {
   bool pttNow = false;
   if (digitalRead(PIN_BOOT_BTN) == LOW) {
@@ -325,7 +479,6 @@ void loop() {
   }
   lastSampleMs = now;
   seqCounter++;
-  digitalWrite(PIN_LED, HIGH);
 
   if (WiFi.status() != WL_CONNECTED) {
     WiFi.reconnect();
@@ -348,10 +501,10 @@ void loop() {
 
   double ts = currentEpoch();
   if (ts <= 0.0) {
+    updateTftDisplay(tempC, humPct, soilPct, rainfallMm, rainWet, -1);
     Serial.printf("{\"seq\":%lu,\"soil_adc\":%d,\"soil_moisture\":%.2f,\"rainfall_mm\":%.2f,\"wifi\":%s,\"server\":\"%s\",\"waiting_clock\":true}\n",
                   (unsigned long)seqCounter, soilRaw, soilPct, rainfallMm,
                   (WiFi.status() == WL_CONNECTED) ? "true" : "false", serverIp.c_str());
-    digitalWrite(PIN_LED, LOW);
     return;
   }
 
@@ -392,11 +545,20 @@ void loop() {
       appendOfflineQueue(envelope);
     }
     if (pttNow) {
+      playTone(1046, 150);
+      playTone(1568, 200);
+      playVoiceStream("advice");
       triggerVoiceDispatch();
+    } else if ((soilPct < 18.0f || rainfallMm >= 70.0f) && (millis() - lastBreachVoiceMs > 30000)) {
+      lastBreachVoiceMs = millis();
+      playVoiceStream("breach");
+      playTone(950, 5000); // 5-second alert buzz after breach voice
     }
   } else {
     appendOfflineQueue(envelope);
   }
+
+  updateTftDisplay(tempC, humPct, soilPct, rainfallMm, rainWet, httpCode);
 
   Serial.printf(
     "{\"seq\":%lu,\"soil_adc\":%d,\"soil_moisture\":%.2f,\"rainfall_mm\":%.2f,\"tips\":%lu,\"uECC_sig\":\"%s...\",\"http\":%d}\n",
@@ -404,5 +566,4 @@ void loop() {
   );
 
   delay(50);
-  digitalWrite(PIN_LED, LOW);
 }
