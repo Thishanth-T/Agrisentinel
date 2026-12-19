@@ -1,0 +1,31 @@
+{
+  "name": "agrisentinel-platform",
+  "private": true,
+  "version": "2.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "start:all": "concurrently --kill-others --names \"BACKEND,FRONTEND\" --prefix-colors \"yellow,green\" \"cd backend && C:\\Users\\thish\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -m uvicorn backend:app --host 0.0.0.0 --port 8000 --reload\" \"npm run dev\"",
+    "build": "vite build",
+    "preview": "vite preview --port=4173",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "gsap": "^3.12.7",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "recharts": "^2.15.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.11",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.4.1",
+    "concurrently": "^10.1.0",
+    "tailwindcss": "^4.1.11",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

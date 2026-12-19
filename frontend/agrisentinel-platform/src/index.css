@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+:root {
+  --bg-void: #0e1410;
+  --ink-light: #f4efe6;
+  --ink-muted: #d2d6c8;
+  --accent-harvest: #c89b3c;
+  --accent-harvest-soft: #e7c778;
+  --accent-sage: #316e48;
+  --accent-clay: #e5a86b;
+}
+
+@layer base {
+  html {
+    scroll-behavior: auto;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-void);
+    color: var(--ink-light);
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    background-color: var(--bg-void);
+  }
+
+  h1, h2, h3, .font-serif-editorial {
+    font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  }
+
+  .font-mono-tech {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.display-headline {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 400;
+  line-height: 0.99;
+  letter-spacing: -0.02em;
+}
+
+/* Balanced translucent widget surface — video breathes cleanly behind crisp solid text.
+   No heavy backdrop blur so laptop/mobile scrolling stays locked at 60fps. */
+.widget-glass {
+  background-color: rgba(13, 21, 16, 0.62);
+  border: 1px solid rgba(244, 239, 230, 0.22);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.widget-glass:hover {
+  background-color: rgba(13, 21, 16, 0.72);
+  border-color: rgba(231, 199, 120, 0.36);
+}
+
+.widget-glass-soft {
+  background-color: rgba(13, 21, 16, 0.50);
+  border: 1px solid rgba(244, 239, 230, 0.18);
+}
+
+/* ============================================================================
+   FUN, BOUNCY CARTOON-POP WIDGET ENTRANCE (100% GPU transform + opacity, zero lag)
+   Elastic overshoot curve gives widgets a playful "boing / pop out of nowhere"
+   feel while staying crisp and smooth on laptops & phones.
+   ============================================================================ */
+.slide-item {
+  opacity: 0;
+  transform: translate3d(0, 34px, 0) scale(0.76) rotate(-1.5deg);
+  transition:
+    opacity 0.42s cubic-bezier(0.2, 0.9, 0.3, 1),
+    transform 0.62s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition-delay: var(--delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.slide-item[data-dir='left'] {
+  transform: translate3d(-52px, 10px, 0) scale(0.84) rotate(-3.2deg);
+}
+
+.slide-item[data-dir='right'] {
+  transform: translate3d(52px, 10px, 0) scale(0.84) rotate(3.2deg);
+}
+
+.slide-item[data-dir='scale'] {
+  transform: translate3d(0, 26px, 0) scale(0.62) rotate(-2deg);
+}
+
+.slide-item[data-dir='pop-tilt'] {
+  transform: translate3d(0, 30px, 0) scale(0.64) rotate(3.2deg);
+}
+
+.slide-item[data-dir='drop'] {
+  transform: translate3d(0, -44px, 0) scale(0.78) rotate(1.8deg);
+}
+
+[data-in='true'] .slide-item {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+}
+
+/* Playful little wiggle on hover for primary interactive tiles */
+.pop-tile:hover {
+  transform: translate3d(0, -4px, 0) scale(1.015) rotate(-0.4deg) !important;
+}
+
+.slide-rule {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.72s cubic-bezier(0.34, 1.38, 0.64, 1);
+  transition-delay: var(--delay, 160ms);
+}
+
+[data-in='true'] .slide-rule {
+  transform: scaleX(1);
+}
+
+/* Subtle ringing icon animation for the AI Voice tab */
+@keyframes softRing {
+  0%, 100% { transform: rotate(0deg); }
+  12% { transform: rotate(12deg); }
+  24% { transform: rotate(-10deg); }
+  36% { transform: rotate(8deg); }
+  48% { transform: rotate(-6deg); }
+  60% { transform: rotate(0deg); }
+}
+
+.ring-idle {
+  animation: softRing 3.4s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+/* Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  .animate-bounce,
+  .ring-idle {
+    animation: none !important;
+  }
+  .slide-item,
+  .slide-rule {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0e1410;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(200, 155, 60, 0.45);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(200, 155, 60, 0.8);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent-harvest);
+  outline-offset: 2px;
+}

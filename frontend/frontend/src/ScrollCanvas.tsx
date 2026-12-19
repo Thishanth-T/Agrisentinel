@@ -49,8 +49,9 @@ export const ScrollCanvas: React.FC<ScrollCanvasProps> = ({ frameCount = 270 }) 
     };
 
     const resizeCanvas = () => {
-      canvas.width = window.innerWidth * (window.devicePixelRatio || 1);
-      canvas.height = window.innerHeight * (window.devicePixelRatio || 1);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
       render(currentProgressFrame);
     };
 
@@ -104,7 +105,7 @@ export const ScrollCanvas: React.FC<ScrollCanvasProps> = ({ frameCount = 270 }) 
   }, [frameCount]);
 
   return (
-    <div className="fixed inset-0 w-screen h-screen pointer-events-none z-0 overflow-hidden">
+    <div className="fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
       <canvas 
         ref={canvasRef} 
         className="w-full h-full block" 

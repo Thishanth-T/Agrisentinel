@@ -69,7 +69,7 @@ export default function App() {
   const [scenarioIntensity, setScenarioIntensity] = useState<number>(1.0);
 
   // Voice dispatch inputs
-  const [voicePhone, setVoicePhone] = useState<string>('+919876500001');
+  const [voicePhone, setVoicePhone] = useState<string>('+919363849952');
   const [voiceDispatchResult, setVoiceDispatchResult] = useState<any>(null);
   const [voiceLoading, setVoiceLoading] = useState<boolean>(false);
 
@@ -127,7 +127,7 @@ export default function App() {
     plot_id: 'plot_1',
     node_id: 'node_1',
     farmer_name: 'Murugan K.',
-    phone: '+919876500001',
+    phone: '+919363849952',
     crop: 'Paddy',
     state: 'Tamil Nadu',
     district: 'Madurai',
@@ -360,11 +360,14 @@ export default function App() {
             <div className="flex items-center gap-3">
               <button 
                 onClick={() => { setActiveTab('overview'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className="text-left font-bold text-2xl sm:text-[27px] tracking-[-0.6px] text-white hover:opacity-85 transition-opacity cursor-pointer bg-transparent border-none p-0 flex items-center gap-2 drop-shadow-md"
+                className="text-left font-bold text-xl sm:text-[27px] tracking-[-0.6px] text-white hover:opacity-85 transition-opacity cursor-pointer bg-transparent border-none p-0 flex items-center gap-2 drop-shadow-md"
               >
                 <span>AgriSentinel</span>
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 ml-2">
+                <span className="hidden sm:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 ml-1">
                   Engineering v2.1 &bull; 12/12 Automated Gates
+                </span>
+                <span className="sm:hidden text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
+                  v2.1
                 </span>
               </button>
 
@@ -397,13 +400,42 @@ export default function App() {
 
             <button 
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden flex flex-col justify-center items-end gap-[5px] w-8 h-8 cursor-pointer bg-black/40 backdrop-blur-md border border-white/20 rounded p-1.5 group"
+              className="lg:hidden flex flex-col justify-center items-end gap-[5px] w-9 h-9 cursor-pointer bg-black/50 backdrop-blur-md border border-white/25 rounded-lg p-2 group"
               aria-label="Toggle Navigation Menu"
+              aria-expanded={mobileMenuOpen}
             >
               <span className="block w-5 h-[1.5px] bg-white transition-all group-hover:scale-x-110 origin-right"></span>
               <span className="block w-3.5 h-[1.5px] bg-white transition-all group-hover:w-5 origin-right"></span>
             </button>
           </header>
+
+          {mobileMenuOpen && (
+            <nav
+              aria-label="Mobile Navigation"
+              className="lg:hidden mt-3 p-3 rounded-2xl bg-zinc-950/95 backdrop-blur-xl border border-white/20 shadow-2xl grid grid-cols-2 sm:grid-cols-3 gap-2 z-30"
+            >
+              {(['overview', 'cockpit', 'basis-risk', 'passport', 'metrics', 'voice', 'how-it-works', 'technology', 'about'] as TabType[]).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => scrollToTabContent(tab)}
+                  className={`text-[11px] font-semibold tracking-wider uppercase px-3 py-2 rounded-lg text-left transition-all cursor-pointer ${
+                    activeTab === tab
+                      ? 'bg-white text-black font-bold'
+                      : 'text-white/85 bg-white/5 hover:bg-white/15'
+                  }`}
+                >
+                  {tab === 'cockpit' ? 'Simulation' : tab === 'basis-risk' ? 'Basis Risk' : tab === 'passport' ? 'Passport' : tab === 'metrics' ? 'Validation' : tab.replace('-', ' ')}
+                </button>
+              ))}
+              <button
+                onClick={() => { setMobileMenuOpen(false); setIsDemoOpen(true); }}
+                className="col-span-2 sm:col-span-3 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-400/60 bg-emerald-500/20 text-emerald-300 font-bold text-xs uppercase tracking-wider cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Run 3-Min Guided Demo</span>
+              </button>
+            </nav>
+          )}
 
           {/* Middle Interactive Highlight Cards */}
           <div className="w-full flex justify-start my-8 md:my-14 lg:ml-16">
@@ -1376,7 +1408,7 @@ export default function App() {
                     type="tel"
                     value={voicePhone}
                     onChange={(e) => setVoicePhone(e.target.value)}
-                    placeholder="+919876500001"
+                    placeholder="+919363849952"
                     className="w-full bg-black/60 border border-white/25 p-3 rounded-lg text-sm text-white font-mono focus:outline-none focus:border-white"
                   />
                   <div className="text-[11px] text-white/50 mt-1">

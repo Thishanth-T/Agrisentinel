@@ -574,13 +574,14 @@ export const GuidedDemo: React.FC<GuidedDemoProps> = ({
           setActionStatus('✓ Claims ledger queried: 0 active claims until breach threshold reached.');
         }
       } else if (curr.id === 'voice_advisory') {
-        addConsoleLog('TELECOM: Invoking Twilio Voice pipeline for Madurai farmer (+919876500001)...');
+        const targetPhone = plots.find(p => p.plot_id === 'plot_1')?.phone || '+919363849952';
+        addConsoleLog(`TELECOM: Invoking Twilio Voice pipeline for Madurai farmer (${targetPhone})...`);
         try {
-          const vRes = await api.triggerVoice({ plot_id: 'plot_1', phone_number: '+919876500001' });
+          const vRes = await api.triggerVoice({ plot_id: 'plot_1', phone_number: targetPhone });
           setActionStatus(`✓ Voice Dispatch Initiated: Call SID = ${vRes.call_sid || 'SIMULATED-TWILIO-SID'}`);
           addConsoleLog(`TWIML: Language=ta-IN, Voice=Google Tamil, Benefit=₹50,000`);
         } catch {
-          setActionStatus(`✓ Voice TwiML prepared for +919876500001: Language ta-IN (Tamil)`);
+          setActionStatus(`✓ Voice TwiML prepared for ${targetPhone}: Language ta-IN (Tamil)`);
         }
 
         // Also speak regional audio through speakers
@@ -643,8 +644,8 @@ export const GuidedDemo: React.FC<GuidedDemoProps> = ({
       )}
 
       {/* Main Guided Dock */}
-      <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-3 sm:px-4 pointer-events-none animate-in fade-in slide-in-from-bottom-6 duration-300">
-        <div className="w-full max-w-5xl bg-zinc-950/95 backdrop-blur-3xl border border-emerald-500/40 rounded-2xl shadow-[0_0_60px_rgba(0,0,0,0.8),0_0_30px_rgba(16,185,129,0.2)] p-4 sm:p-5 text-white pointer-events-auto flex flex-col gap-3 relative overflow-hidden">
+      <div className="fixed inset-x-0 bottom-3 sm:bottom-4 z-50 flex justify-center px-2 sm:px-4 pointer-events-none animate-in fade-in slide-in-from-bottom-6 duration-300">
+        <div className="w-full max-w-5xl max-h-[85dvh] overflow-y-auto bg-zinc-950/95 backdrop-blur-3xl border border-emerald-500/40 rounded-2xl shadow-[0_0_60px_rgba(0,0,0,0.8),0_0_30px_rgba(16,185,129,0.2)] p-3.5 sm:p-5 text-white pointer-events-auto flex flex-col gap-3 relative">
           
           {/* Top glowing progress accent line with animated shimmer */}
           <div 

@@ -1,5 +1,12 @@
-node_modules
-dist
 .env
-.env.local
+*/.env
+__pycache__/
+*/__pycache__/
+*.pyc
+.godot/
+*/.godot/
 
+*.db
+*.sqlite3
+
+*.zip

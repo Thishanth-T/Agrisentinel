@@ -1,9 +1,22 @@
 /**
  * AgriSentinel Comprehensive API Client
- * Connects the React UI to the authoritative FastAPI backend running on http://127.0.0.1:8000
+ * Connects the React UI across localhost, LAN Wi-Fi devices, mobile phones, and reverse proxies.
  */
 
-const API_BASE = 'http://127.0.0.1:8000';
+const resolveApiBase = (): string => {
+  const envBase = (import.meta as any).env?.VITE_API_BASE;
+  if (envBase) return String(envBase).replace(/\/$/, '');
+  if (typeof window !== 'undefined') {
+    // Use same-origin Vite proxy on dev/preview ports or HTTPS tunnels so mobile/LAN devices work over a single port
+    if (['3000', '4173', '5173'].includes(window.location.port) || window.location.protocol === 'https:') {
+      return '';
+    }
+    return `${window.location.protocol}//${window.location.hostname || '127.0.0.1'}:8000`;
+  }
+  return 'http://127.0.0.1:8000';
+};
+
+const API_BASE = resolveApiBase();
 
 export interface FarmPlot {
   plot_id: string;

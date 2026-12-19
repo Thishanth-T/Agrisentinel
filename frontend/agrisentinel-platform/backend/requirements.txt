@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+ecdsa
+streamlit
+pandas
+groq
+twilio
+requests
+pydantic
+httpx
+pytest
+pytest-asyncio
+gTTS
