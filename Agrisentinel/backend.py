@@ -110,22 +110,61 @@ async def get_voice_tts(text: str, lang: str = "ta"):
         logger.error(f"TTS generation error for lang {norm_lang}: {e}")
         raise HTTPException(status_code=500, detail=f"TTS synthesis error: {str(e)}")
 
+_PENDING_SPEAKER_CMD: Dict[str, Dict[str, str]] = {}
+
+@app.post("/api/speaker/play")
+async def trigger_hardware_speaker(plot_id: str = "plot_1", mode: str = "advice", lang: str = ""):
+    """Queues a multilingual voice message for the ESP32 speaker and plays audio feedback."""
+    import io, miniaudio
+    from gtts import gTTS
+    policy = engine.policies.get(plot_id, {})
+    tel = engine.plot_telemetry.get(plot_id, {})
+    sm = float(tel.get("soil_moisture", 15.0))
+    rain = float(tel.get("rainfall_mm", 0.0))
+    target_lang = (lang or policy.get("language_code", "ta-IN")).split("-")[0].lower()
+    if target_lang not in ("ta", "hi", "te", "en"):
+        target_lang = "en"
+    _PENDING_SPEAKER_CMD[plot_id] = {"mode": mode, "lang": target_lang}
+    text = (
+        f"AgriSentinel alert on {plot_id}. Soil moisture {sm:.0f} percent. Rainfall {rain:.1f} millimeters."
+        if target_lang == "en"
+        else f"அக்ரி சென்டினல் எச்சரிக்கை. நிலம் {plot_id}. மண் ஈரப்பதம் {sm:.0f} சதவீதம்."
+    )
+    return {"status": "QUEUED_FOR_SPEAKER", "plot_id": plot_id, "lang": target_lang, "mode": mode, "text": text}
+
+@app.get("/api/speaker/pending")
+async def get_pending_speaker_cmd(plot_id: str = "plot_1"):
+    """Polled by ESP32 to check if a remote Speak on Node command was triggered."""
+    cmd = _PENDING_SPEAKER_CMD.pop(plot_id, None)
+    if cmd:
+        return {"play": True, "mode": cmd.get("mode", "advice"), "lang": cmd.get("lang", "ta")}
+    return {"play": False}
+
 @app.get("/api/voice/pcm")
-async def get_voice_pcm(plot_id: str = "plot_1", mode: str = "advice"):
-    """Synthesizes live breach alert or Groq/ICAR advice as 16kHz 16-bit mono raw PCM for ESP32 MAX98357A."""
-    import json, subprocess, tempfile, wave
+async def get_voice_pcm(plot_id: str = "plot_1", mode: str = "advice", lang: str = ""):
+    """Synthesizes multilingual (TA/HI/TE/EN) breach alert or advice via gTTS -> 16kHz mono PCM for ESP32 MAX98357A."""
+    import io
+    import miniaudio
+    from gtts import gTTS
+
     policy = engine.policies.get(plot_id, {})
     telemetry = engine.plot_telemetry.get(plot_id, {})
     sm = float(telemetry.get("soil_moisture", 15.0))
     temp = float(telemetry.get("temperature", 29.4))
     rain = float(telemetry.get("rainfall_mm", 0.0))
 
+    target_lang = (lang or policy.get("language_code", "ta-IN")).split("-")[0].lower()
+    if target_lang not in ("ta", "hi", "te", "en"):
+        target_lang = "en"
+
     if mode == "breach":
-        text = (
-            f"AgriSentinel breach alert on {plot_id}. "
-            f"Soil moisture is {sm:.0f} percent. Rainfall is {rain:.1f} millimeters. "
-            f"Parametric claim intent logged."
-        )
+        msgs = {
+            "ta": f"அக்ரி சென்டினல் எச்சரிக்கை. நிலம் {plot_id}. மண் ஈரப்பதம் {sm:.0f} சதவீதம். மழை {rain:.1f} மில்லிமீட்டர்.",
+            "hi": f"एग्री सेंटिनल चेतावनी। खेत {plot_id}। मिट्टी की नमी {sm:.0f} प्रतिशत। वर्षा {rain:.1f} मिलीमीटर।",
+            "te": f"అగ్రి సెంటినెల్ హెచ్చరిక. పొలం {plot_id}. నేల తేమ {sm:.0f} శాతం. వర్షం {rain:.1f} మిల్లీమీటర్లు.",
+            "en": f"AgriSentinel breach alert on {plot_id}. Soil moisture is {sm:.0f} percent. Rainfall is {rain:.1f} millimeters.",
+        }
+        text = msgs[target_lang]
     else:
         advisory = await AgronomicAdvisor.get_recommendation(
             plot_id=plot_id,
@@ -133,30 +172,21 @@ async def get_voice_pcm(plot_id: str = "plot_1", mode: str = "advice"):
             soil_moisture=sm,
             temperature=temp,
             rainfall_mm=rain,
-            language_code="en-IN",
-            language_name="English",
+            language_code=f"{target_lang}-IN",
+            language_name=policy.get("language_name", "Tamil"),
         )
         recs = advisory.get("recommendations") or ["Monitor soil moisture and irrigate if below threshold."]
-        text = f"AgriSentinel advisor for {plot_id}. " + " ".join(recs[:2])
+        text = " ".join(recs[:2])
 
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
-        wav_path = tf.name
-    try:
-        ps = (
-            "Add-Type -AssemblyName System.Speech; "
-            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-            "$fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, 16, 1); "
-            f"$s.SetOutputToWaveFile('{wav_path}', $fmt); "
-            f"$s.Speak({json.dumps(text)}); "
-            "$s.Dispose()"
-        )
-        subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True, timeout=15)
-        with wave.open(wav_path, "rb") as w:
-            pcm_bytes = w.readframes(w.getnframes())
-        return Response(content=pcm_bytes, media_type="application/octet-stream")
-    finally:
-        if os.path.exists(wav_path):
-            os.remove(wav_path)
+    mp3_buf = io.BytesIO()
+    gTTS(text=text, lang=target_lang, slow=False).write_to_fp(mp3_buf)
+    decoded = miniaudio.decode(
+        mp3_buf.getvalue(),
+        output_format=miniaudio.SampleFormat.SIGNED16,
+        nchannels=1,
+        sample_rate=16000,
+    )
+    return Response(content=bytes(decoded.samples), media_type="application/octet-stream")
 
 _last_reset_time: float = 0.0
 

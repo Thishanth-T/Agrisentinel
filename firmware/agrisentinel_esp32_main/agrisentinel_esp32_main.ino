@@ -41,7 +41,7 @@ static const char* NODE_ID            = "node_1";
 static const char* PLOT_ID            = "plot_1";
 static const char* WIFI_SSID          = "vivo Y11 5G";
 static const char* WIFI_PASS          = "11111111";
-static const char* FALLBACK_SERVER_IP = "10.104.5.66";
+static const char* FALLBACK_SERVER_IP = "10.79.219.88";
 static const uint16_t DISCOVERY_PORT  = 8888;
 static const uint16_t BACKEND_PORT    = 8000;
 static const char* QUEUE_FILE         = "/esp32_queue.jsonl";
@@ -241,6 +241,25 @@ void triggerVoiceDispatch() {
   }
 }
 
+void pollPendingSpeaker() {
+  if (WiFi.status() != WL_CONNECTED || serverIp.length() == 0) return;
+  HTTPClient http;
+  http.setTimeout(3000);
+  String url = "http://" + serverIp + ":" + String(BACKEND_PORT) + "/api/speaker/pending?plot_id=" + PLOT_ID;
+  if (http.begin(url)) {
+    int code = http.GET();
+    if (code == 200) {
+      String body = http.getString();
+      if (body.indexOf("\"play\":true") >= 0 || body.indexOf("\"play\": true") >= 0) {
+        const char* mode = (body.indexOf("breach") >= 0) ? "breach" : "advice";
+        playTone(1046, 120);
+        playVoiceStream(mode);
+      }
+    }
+    http.end();
+  }
+}
+
 void flushOfflineQueue() {
   if (WiFi.status() != WL_CONNECTED || !LittleFS.exists(QUEUE_FILE)) return;
   File f = LittleFS.open(QUEUE_FILE, FILE_READ);
@@ -322,6 +341,25 @@ void playVoiceStream(const char* mode) {
           if (millis() - lastByteMs > 800) break;
           delay(5);
         }
+      }
+    }
+    http.end();
+  }
+}
+
+void pollPendingSpeaker() {
+  if (WiFi.status() != WL_CONNECTED || serverIp.length() == 0) return;
+  HTTPClient http;
+  http.setTimeout(3000);
+  String url = "http://" + serverIp + ":" + String(BACKEND_PORT) + "/api/speaker/pending?plot_id=" + PLOT_ID;
+  if (http.begin(url)) {
+    int code = http.GET();
+    if (code == 200) {
+      String body = http.getString();
+      if (body.indexOf("\"play\":true") >= 0 || body.indexOf("\"play\": true") >= 0) {
+        const char* mode = (body.indexOf("breach") >= 0) ? "breach" : "advice";
+        playTone(1046, 120);
+        playVoiceStream(mode);
       }
     }
     http.end();
@@ -544,6 +582,7 @@ void loop() {
     if (httpCode != 200 && httpCode != 403) {
       appendOfflineQueue(envelope);
     }
+    pollPendingSpeaker();
     if (pttNow) {
       playTone(1046, 150);
       playTone(1568, 200);

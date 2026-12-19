@@ -677,6 +677,18 @@ export default function App() {
               </button>
 
               <button
+                onClick={() => {
+                  fetch('/api/speaker/play?plot_id=' + selectedPlotId + '&mode=advice', { method: 'POST' })
+                    .then(() => setStatusNotice('Hardware speaker voice triggered for ' + selectedPlotId))
+                    .catch(() => {});
+                }}
+                className="px-3.5 py-2.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-semibold text-xs rounded-lg border border-amber-400/40 transition-all cursor-pointer flex items-center gap-1.5"
+                title="Trigger multilingual voice on hardware speaker"
+              >
+                <span>Speak on Node</span>
+              </button>
+
+              <button
                 onClick={handleSeedDemoData}
                 disabled={actionLoading}
                 className="px-3.5 py-2.5 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-lg border border-white/20 transition-all cursor-pointer flex items-center gap-1.5"
