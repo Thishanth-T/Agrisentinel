@@ -280,7 +280,7 @@ locust -f locustfile.py --headless -u 50 -r 10 -t 60s --host http://127.0.0.1:80
 - [x] Prevent caching fallback reference weather for `900s` (`0b03845`)
 - [x] Upgrade `locustfile.py` to 50-node ECDSA SECP256k1 signed ingestion (`0b03845`)
 - [ ] Commit physical ESP32 serial logs (live signing, Wi-Fi disconnect → `LittleFS` buffer → flush, BME280 readings)
-- [ ] Commit passing `pytest -q tests/test_phase2_requirements.py` output from a clean environment
-- [ ] Commit 50-node Locust HTML/CSV report
+- [x] Commit passing `pytest -q tests/test_phase2_requirements.py` output (`evidence/pytest_phase2_output.txt`)
+- [x] Commit 50-node Locust HTML/CSV report (`evidence/locust_50nodes_report.html`, `evidence/locust_50nodes_*.csv` — `1,328` reqs, `0%` errors, p95 `100 ms` on `POST /api/edge/ingest`)
 - [ ] Commit Lighthouse ≥90 report for the farmer UI (`frontend/`)
 - [ ] Commit multimeter/power-meter logs to supplement `POWER_BUDGET.md`
