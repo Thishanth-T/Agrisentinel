@@ -89,6 +89,14 @@ class TelecomVoiceEngine:
                 f"मिट्टी की नमी {moisture:.1f} प्रतिशत है। "
                 f"अनुमानित दावा {payout_amount:.0f} रुपये दर्ज कर लिया गया है।"
             )
+        elif language.startswith("te"):
+            voice_engine = "Google.te-IN-Standard-A"
+            msg = (
+                f"నమస్కారం. ఇది అగ్రి సెంటినెల్ అత్యవసర హెచ్చరిక. "
+                f"మీ పొలం సంఖ్య {plot_num} లో తీవ్రమైన వాతావరణ మార్పు లేదా కరువు నమోదైంది. "
+                f"మట్టి తేమ {moisture:.1f} శాతం మాత్రమే ఉంది. "
+                f"అంచనా పరిహారం {payout_amount:.0f} రూపాయల క్లెయిమ్ నమోదు చేయబడింది."
+            )
         else:
             voice_engine = "Polly.Aditi"
             msg = (
@@ -111,9 +119,20 @@ class TelecomVoiceEngine:
 
         if language.startswith("ta"):
             gather.say("ரசீதை உறுதிப்படுத்த எண் ஒன்றை அழுத்தவும். ஆலோசனை பெற எண் இரண்டை அழுத்தவும்.", voice="Google.ta-IN-Standard-C", language="ta-IN")
-        gather.say("Press 1 to confirm receipt. Press 2 to request emergency agronomist advisory.", language="en-IN")
-        response.append(gather)
-        response.say("Automated AgriSentinel plot monitoring remains active. Thank you and goodbye.")
+            response.append(gather)
+            response.say("அக்ரி சென்டினல் கண்காணிப்பு தொடர்ந்து செயல்படுகிறது. நன்றி.", voice="Google.ta-IN-Standard-C", language="ta-IN")
+        elif language.startswith("hi"):
+            gather.say("रसीद की पुष्टि करने के लिए एक दबाएं। कृषि सलाह के लिए दो दबाएं।", voice="Polly.Aditi", language="hi-IN")
+            response.append(gather)
+            response.say("एग्री सेंटिनल निगरानी सक्रिय है। धन्यवाद।", voice="Polly.Aditi", language="hi-IN")
+        elif language.startswith("te"):
+            gather.say("రసీదును నిర్ధారించడానికి ఒకటి నొక్కండి. సలహా కోసం రెండు నొక్కండి.", voice="Google.te-IN-Standard-A", language="te-IN")
+            response.append(gather)
+            response.say("అగ్రి సెంటినెల్ పర్యవేక్షణ కొనసాగుతోంది. ధన్యవాదాలు.", voice="Google.te-IN-Standard-A", language="te-IN")
+        else:
+            gather.say("Press 1 to confirm receipt. Press 2 to request emergency agronomist advisory.", language="en-IN")
+            response.append(gather)
+            response.say("Automated AgriSentinel plot monitoring remains active. Thank you and goodbye.")
         return str(response)
 
     @staticmethod
