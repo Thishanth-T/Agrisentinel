@@ -39,9 +39,9 @@
 
 static const char* NODE_ID            = "node_1";
 static const char* PLOT_ID            = "plot_1";
-static const char* WIFI_SSID          = "vivo Y11 5G";
-static const char* WIFI_PASS          = "11111111";
-static const char* FALLBACK_SERVER_IP = "10.79.219.88";
+static const char* WIFI_SSID          = "Infinix GT 30";
+static const char* WIFI_PASS          = "Thishanth";
+static const char* FALLBACK_SERVER_IP = "10.51.185.88";
 static const uint16_t DISCOVERY_PORT  = 8888;
 static const uint16_t BACKEND_PORT    = 8000;
 static const char* QUEUE_FILE         = "/esp32_queue.jsonl";
@@ -237,25 +237,6 @@ void triggerVoiceDispatch() {
     String body = String("{\"plot_id\":\"") + PLOT_ID + "\",\"phone_number\":\"+919363849952\"}";
     int code = http.POST(body);
     Serial.printf("{\"event\":\"HARDWARE_VOICE_DISPATCH\",\"status\":%d}\n", code);
-    http.end();
-  }
-}
-
-void pollPendingSpeaker() {
-  if (WiFi.status() != WL_CONNECTED || serverIp.length() == 0) return;
-  HTTPClient http;
-  http.setTimeout(3000);
-  String url = "http://" + serverIp + ":" + String(BACKEND_PORT) + "/api/speaker/pending?plot_id=" + PLOT_ID;
-  if (http.begin(url)) {
-    int code = http.GET();
-    if (code == 200) {
-      String body = http.getString();
-      if (body.indexOf("\"play\":true") >= 0 || body.indexOf("\"play\": true") >= 0) {
-        const char* mode = (body.indexOf("breach") >= 0) ? "breach" : "advice";
-        playTone(1046, 120);
-        playVoiceStream(mode);
-      }
-    }
     http.end();
   }
 }
@@ -518,8 +499,13 @@ void loop() {
   lastSampleMs = now;
   seqCounter++;
 
+  static uint32_t lastWifiRetryMs = 0;
   if (WiFi.status() != WL_CONNECTED) {
-    WiFi.reconnect();
+    if (now - lastWifiRetryMs > 15000) {
+      lastWifiRetryMs = now;
+      WiFi.disconnect(false);
+      WiFi.begin(WIFI_SSID, WIFI_PASS);
+    }
   } else if (baseEpoch <= 0.0) {
     if (serverIp.length() == 0) discoverBackend();
     syncBackendClock();

@@ -64,9 +64,11 @@ def test_r4_provisioning_roles_nonce_and_audit():
     assert ok.status_code == 200 and ok.json()["status"] == "APPROVED"
 
     # Persistent nonce replay check
-    n1 = client.post("/api/r4/nonce/check", json={"node_id": "node_test_99", "nonce": "n_unique_1"})
+    import uuid
+    uniq = f"n_{uuid.uuid4().hex[:8]}"
+    n1 = client.post("/api/r4/nonce/check", json={"node_id": "node_test_99", "nonce": uniq})
     assert n1.status_code == 200
-    n2 = client.post("/api/r4/nonce/check", json={"node_id": "node_test_99", "nonce": "n_unique_1"})
+    n2 = client.post("/api/r4/nonce/check", json={"node_id": "node_test_99", "nonce": uniq})
     assert n2.status_code == 403
 
     # Audit chain valid
