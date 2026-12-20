@@ -6,7 +6,7 @@
 |---|---:|---:|---:|---:|
 | R1 (Edge Node & Signing) | 10 | 7 | 3 (Physical Wi-Fi/flash/BME280) | 70% |
 | R2 (Fault Classifier) | 5 | 5 | 0 | 100% |
-| R3 (Reference Weather & Evidence) | 6 | 5 | 1 (PDF one-click export) | 83% |
+| R3 (Reference Weather & Evidence) | 6 | 6 | 0 (Minimal PDF export implemented via `build_minimal_pdf()`) | 100% |
 | R4 (Provisioning, RBAC & Audit) | 6 | 5 | 1 (NVS keygen on ESP32) | 83% |
 | R5 (Multilingual Farmer UI) | 5 | 4 | 1 (Lighthouse >=90 audit) | 80% |
 | NFR (Scale, Power, Tests, Docker) | 4 | 3 | 1 (50-node Locust report) | 75% |

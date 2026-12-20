@@ -3,6 +3,8 @@ uvicorn
 ecdsa
 streamlit
 pandas
+numpy
+scikit-learn
 groq
 twilio
 requests

@@ -123,12 +123,14 @@ def fetch_reference_weather(plot_id: str, lat: float, lon: float) -> Dict[str, A
         "open_meteo": open_meteo_data,
         "nasa_power": nasa_power_data,
     }
-    with _get_conn() as conn:
-        conn.execute(
-            "INSERT OR REPLACE INTO weather_cache (plot_id, fetched_at, payload_json) VALUES (?, ?, ?)",
-            (plot_id, now, json.dumps(result)),
-        )
-        conn.commit()
+    # Only cache when at least one upstream source returned live data
+    if open_meteo_data.get("status") == "live" or nasa_power_data.get("status") == "live":
+        with _get_conn() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO weather_cache (plot_id, fetched_at, payload_json) VALUES (?, ?, ?)",
+                (plot_id, now, json.dumps(result)),
+            )
+            conn.commit()
     return result
 
 
